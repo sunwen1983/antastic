@@ -1,0 +1,1367 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="Antastic: Idle Ant Colony — hatch ants, dig chambers, discover rare mutant ants and migrate for Royal Jelly in this free idle game." />
+    <meta name="theme-color" content="#4c9a3f" />
+    <meta property="og:title" content="Antastic: Idle Ant Colony" />
+    <meta property="og:description" content="Hatch ants, dig chambers, discover rare mutants and migrate for Royal Jelly. Free idle game — your colony earns while you're away." />
+    <meta property="og:type" content="website" />
+    <link rel="icon" href="data:," />
+    <title>Antastic: Idle Ant Colony</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet" />
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #e9f0d8;
+        --bg-deep: #d8e4ba;
+        --panel: #fffdf4;
+        --panel-2: #f6efdb;
+        --ink: #2e2118;
+        --ink-soft: #6b5a48;
+        --line: #d9c9a3;
+        --green: #4c9a3f;
+        --green-deep: #35702b;
+        --amber: #e8a13a;
+        --amber-deep: #b97a1d;
+        --soil: #7a4a2b;
+        --red: #c4502f;
+        --shadow: 0 2px 0 rgba(90, 60, 25, .18), 0 10px 24px rgba(90, 60, 25, .10);
+        --radius: 14px;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          color-scheme: dark;
+          --bg: #191410;
+          --bg-deep: #100c09;
+          --panel: #2a2019;
+          --panel-2: #332820;
+          --ink: #f3e7d3;
+          --ink-soft: #c2ab8d;
+          --line: #4d3a28;
+          --green: #63b957;
+          --green-deep: #4c9a3f;
+          --amber: #f0b04e;
+          --amber-deep: #e8a13a;
+          --soil: #a06a3f;
+          --shadow: 0 2px 0 rgba(0,0,0,.4), 0 10px 24px rgba(0,0,0,.35);
+        }
+      }
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        font-family: "Nunito", system-ui, sans-serif;
+        background: linear-gradient(180deg, var(--bg) 0%, var(--bg-deep) 100%);
+        color: var(--ink);
+        min-height: 100vh;
+        -webkit-tap-highlight-color: transparent;
+      }
+      button { font-family: inherit; cursor: pointer; }
+      button, [role="button"] { min-height: 2.25rem; }
+      .wrap { max-width: 1120px; margin: 0 auto; padding: 12px 14px 40px; }
+
+      /* ---------- Stats bar ---------- */
+      .stats {
+        display: grid;
+        grid-template-columns: 1.6fr 1fr 1fr 1fr;
+        gap: 10px;
+        margin-bottom: 10px;
+      }
+      .stat {
+        background: var(--panel);
+        border: 2px solid var(--line);
+        border-radius: var(--radius);
+        box-shadow: var(--shadow);
+        padding: 8px 14px;
+        min-width: 0;
+      }
+      .stat .label { font-size: 11px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; color: var(--ink-soft); }
+      .stat .value { font-family: "Fredoka", sans-serif; font-weight: 700; font-size: 26px; line-height: 1.1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+      .stat .value small { font-size: 14px; color: var(--ink-soft); font-weight: 600; }
+      .stat.food .value { color: var(--amber-deep); font-size: 32px; }
+      @media (max-width: 640px) {
+        .stats { grid-template-columns: 1fr 1fr; }
+        .stat.food { grid-column: 1 / -1; }
+        .stat .value { font-size: 21px; }
+        .stat.food .value { font-size: 28px; }
+      }
+
+      /* ---------- Objective ---------- */
+      .objective {
+        display: flex; align-items: center; gap: 10px;
+        background: var(--panel-2);
+        border: 2px dashed var(--amber);
+        border-radius: var(--radius);
+        padding: 8px 14px;
+        margin-bottom: 10px;
+        font-weight: 800; font-size: 15px;
+      }
+      .objective .tag {
+        background: var(--amber); color: #3a2403;
+        font-family: "Fredoka", sans-serif; font-size: 12px; font-weight: 700;
+        padding: 3px 9px; border-radius: 999px; letter-spacing: .05em; white-space: nowrap;
+      }
+      .objective .bar { flex: 1; height: 10px; background: rgba(120,90,40,.18); border-radius: 999px; overflow: hidden; min-width: 60px; }
+      .objective .bar i { display: block; height: 100%; background: var(--green); border-radius: 999px; transition: width .3s ease; }
+
+      /* ---------- Scene ---------- */
+      .scene-card {
+        position: relative;
+        background: var(--panel);
+        border: 2px solid var(--line);
+        border-radius: 18px;
+        box-shadow: var(--shadow);
+        overflow: hidden;
+      }
+      canvas#scene { display: block; width: 100%; height: auto; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+      .scene-hint {
+        position: absolute; left: 12px; bottom: 10px;
+        background: rgba(30, 20, 10, .72); color: #ffe9bd;
+        font-size: 12.5px; font-weight: 800;
+        padding: 5px 11px; border-radius: 999px; pointer-events: none;
+      }
+      .floater {
+        position: absolute; pointer-events: none;
+        font-family: "Fredoka", sans-serif; font-weight: 700; font-size: 22px;
+        color: var(--amber-deep);
+        text-shadow: 0 1px 0 #fff8, 0 2px 6px rgba(90,60,25,.35);
+        animation: floatUp 0.9s ease-out forwards;
+        transform: translate(-50%, -50%);
+        z-index: 5;
+      }
+      .floater.crit { color: var(--red); font-size: 30px; }
+      @keyframes floatUp {
+        0% { opacity: 0; margin-top: 6px; }
+        15% { opacity: 1; }
+        100% { opacity: 0; margin-top: -64px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .floater { animation-duration: .01s; }
+        .objective .bar i { transition: none; }
+      }
+      .forage-row { display: flex; gap: 10px; margin-top: 10px; }
+      .forage-btn {
+        flex: 1;
+        font-family: "Fredoka", sans-serif; font-weight: 700; font-size: 21px;
+        background: linear-gradient(180deg, #69b957, var(--green-deep));
+        color: #fff; border: none; border-radius: var(--radius);
+        padding: 13px 10px;
+        box-shadow: 0 4px 0 #2a5c22, var(--shadow);
+        letter-spacing: .02em;
+        touch-action: manipulation;
+      }
+      .forage-btn:active { transform: translateY(3px); box-shadow: 0 1px 0 #2a5c22; }
+      .forage-btn .per { display: block; font-family: "Nunito", sans-serif; font-size: 13px; font-weight: 800; opacity: .9; }
+
+      /* ---------- Panels ---------- */
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(320px, 1fr));
+        gap: 12px;
+        margin-top: 14px;
+        align-items: start;
+      }
+      @media (max-width: 380px) { .grid { grid-template-columns: 1fr; } }
+      .panel {
+        background: var(--panel);
+        border: 2px solid var(--line);
+        border-radius: 18px;
+        box-shadow: var(--shadow);
+        padding: 14px;
+      }
+      .panel h2 {
+        font-family: "Fredoka", sans-serif; font-weight: 700; font-size: 19px;
+        margin: 0 0 2px; display: flex; align-items: center; gap: 8px;
+      }
+      .panel .sub { color: var(--ink-soft); font-size: 13px; font-weight: 700; margin: 0 0 12px; }
+      .qty-toggle { margin-left: auto; display: flex; background: var(--panel-2); border: 2px solid var(--line); border-radius: 999px; overflow: hidden; }
+      .qty-toggle button {
+        border: none; background: transparent; color: var(--ink-soft);
+        font-weight: 800; font-size: 13px; padding: 4px 12px; min-height: 2rem;
+      }
+      .qty-toggle button.on { background: var(--soil); color: #ffe9bd; }
+
+      .item {
+        display: flex; gap: 12px; align-items: center;
+        background: var(--panel-2);
+        border: 2px solid var(--line);
+        border-radius: var(--radius);
+        padding: 10px 12px; margin-bottom: 10px;
+      }
+      .item:last-child { margin-bottom: 0; }
+      .item.locked { opacity: .62; }
+      .item .icon {
+        flex: 0 0 52px; width: 52px; height: 52px;
+        border-radius: 12px; display: grid; place-items: center;
+        background: var(--panel); border: 2px solid var(--line);
+      }
+      .item .icon svg { width: 38px; height: 38px; }
+      .item .info { flex: 1; min-width: 0; }
+      .item .name { font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 16.5px; display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+      .item .owned { background: var(--soil); color: #ffe9bd; font-size: 12px; font-weight: 800; padding: 1px 8px; border-radius: 999px; }
+      .item .desc { font-size: 13px; color: var(--ink-soft); font-weight: 700; line-height: 1.35; }
+      .item .effect { font-size: 12.5px; color: var(--green-deep); font-weight: 800; }
+      @media (prefers-color-scheme: dark) { .item .effect { color: var(--green); } }
+      .buy {
+        flex: 0 0 auto;
+        font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 15px;
+        background: linear-gradient(180deg, #f4bc63, var(--amber));
+        color: #3a2403; border: none; border-radius: 11px;
+        padding: 9px 13px; min-width: 92px;
+        box-shadow: 0 3px 0 var(--amber-deep);
+        line-height: 1.15;
+      }
+      .buy small { display: block; font-family: "Nunito", sans-serif; font-weight: 800; font-size: 11.5px; opacity: .75; }
+      .buy:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--amber-deep); }
+      .buy:disabled { background: var(--panel); color: var(--ink-soft); box-shadow: none; border: 2px solid var(--line); cursor: not-allowed; }
+      .buy.done { background: var(--green); color: #fff; box-shadow: 0 3px 0 var(--green-deep); }
+      .pips { display: flex; gap: 4px; margin-top: 5px; }
+      .pips i { width: 22px; height: 7px; border-radius: 99px; background: rgba(120,90,40,.22); }
+      .pips i.f { background: var(--amber); }
+
+      /* ---------- Mutant gallery ---------- */
+      .mutants { display: grid; grid-template-columns: repeat(4, 1fr); gap: 9px; }
+      .mutant {
+        text-align: center; padding: 10px 4px 8px;
+        background: var(--panel-2); border: 2px solid var(--line); border-radius: var(--radius);
+      }
+      .mutant svg { width: 40px; height: 40px; }
+      .mutant .mname { font-family: "Fredoka", sans-serif; font-size: 12.5px; font-weight: 600; line-height: 1.15; margin-top: 3px; }
+      .mutant .mbonus { font-size: 11px; font-weight: 800; color: var(--green-deep); }
+      @media (prefers-color-scheme: dark) { .mutant .mbonus { color: var(--green); } }
+      .mutant.miss { opacity: .55; }
+      .mutant.miss svg { filter: grayscale(1) brightness(.4); opacity: .5; }
+      .mutant.miss .mname { color: var(--ink-soft); }
+
+      .foot-stats { display: flex; flex-wrap: wrap; gap: 6px 18px; margin-top: 14px; color: var(--ink-soft); font-size: 13px; font-weight: 700; justify-content: center; }
+
+      .sound-btn {
+        flex: 0 0 auto; font-size: 20px; line-height: 1;
+        background: var(--panel); border: 2px solid var(--line);
+        border-radius: var(--radius); padding: 0 15px; box-shadow: var(--shadow);
+      }
+      .modal button:disabled { opacity: .65; cursor: wait; }
+
+      /* ---------- Modal / toast ---------- */
+      .overlay {
+        position: fixed; inset: 0; background: rgba(24, 14, 4, .55);
+        display: none; place-items: center; z-index: 50; padding: 18px;
+      }
+      .overlay.show { display: grid; }
+      .modal {
+        background: var(--panel); border: 3px solid var(--amber); border-radius: 20px;
+        max-width: 400px; width: 100%; padding: 24px 22px; text-align: center;
+        box-shadow: 0 24px 60px rgba(0,0,0,.35);
+      }
+      .modal h3 { font-family: "Fredoka", sans-serif; font-size: 24px; margin: 0 0 6px; }
+      .modal p { margin: 6px 0; font-weight: 700; color: var(--ink-soft); }
+      .modal .big { font-family: "Fredoka", sans-serif; font-size: 34px; font-weight: 700; color: var(--amber-deep); }
+      .modal svg { width: 74px; height: 74px; }
+      .modal button {
+        margin-top: 14px; font-family: "Fredoka", sans-serif; font-weight: 600; font-size: 17px;
+        background: linear-gradient(180deg, #69b957, var(--green-deep)); color: #fff;
+        border: none; border-radius: 12px; padding: 11px 26px; box-shadow: 0 3px 0 #2a5c22;
+      }
+      .modal button.ghost {
+        background: var(--panel-2); color: var(--ink);
+        box-shadow: 0 3px 0 var(--line); margin-left: 8px;
+      }
+      #toast {
+        position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 90px);
+        background: #2e2118; color: #ffe9bd; font-weight: 800; font-size: 15px;
+        padding: 11px 20px; border-radius: 999px; z-index: 60;
+        transition: transform .35s cubic-bezier(.2,1.4,.4,1);
+        box-shadow: 0 10px 30px rgba(0,0,0,.3); max-width: 92vw; text-align: center;
+      }
+      #toast.show { transform: translate(-50%, 0); }
+
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <!-- Stats -->
+      <div class="stats">
+        <div class="stat food">
+          <div class="label">🍃 Food stored</div>
+          <div class="value" id="stFood">0</div>
+        </div>
+        <div class="stat">
+          <div class="label">Per second</div>
+          <div class="value" id="stPerSec">0<small>/s</small></div>
+        </div>
+        <div class="stat">
+          <div class="label">Per tap</div>
+          <div class="value" id="stPerTap">1</div>
+        </div>
+        <div class="stat">
+          <div class="label">Ants</div>
+          <div class="value" id="stAnts">0</div>
+        </div>
+      </div>
+
+      <!-- Objective -->
+      <div class="objective">
+        <span class="tag">NEXT</span>
+        <span id="objText">Tap the berries to gather food</span>
+        <span class="bar"><i id="objBar" style="width:0%"></i></span>
+      </div>
+
+      <!-- Scene -->
+      <div class="scene-card" id="sceneCard">
+        <canvas id="scene" width="1080" height="560" aria-label="Your ant colony. Tap to forage for food."></canvas>
+        <div class="scene-hint">Tap the berry pile to forage 👆</div>
+      </div>
+      <div class="forage-row">
+        <button class="forage-btn" id="forageBtn">Forage!<span class="per" id="foragePer">+1 food per tap</span></button>
+        <button class="sound-btn" id="soundBtn" aria-label="Toggle sound">🔊</button>
+      </div>
+
+      <div class="grid">
+        <!-- Ants -->
+        <section class="panel" aria-label="Hatch ants">
+          <h2>🐜 Hatch Ants
+            <span class="qty-toggle" role="group" aria-label="Buy amount">
+              <button id="qty1" class="on">×1</button><button id="qty10">×10</button>
+            </span>
+          </h2>
+          <p class="sub">More ants, more food. Every ant works while you watch — and while you don't.</p>
+          <div id="antList"></div>
+        </section>
+
+        <!-- Upgrades -->
+        <section class="panel" aria-label="Upgrades">
+          <h2>⬆️ Upgrades</h2>
+          <p class="sub">Permanent boosts for the whole colony. Each tier doubles its line.</p>
+          <div id="upList"></div>
+        </section>
+
+        <!-- Chambers -->
+        <section class="panel" aria-label="Chambers">
+          <h2>🏠 Dig Chambers</h2>
+          <p class="sub">Expand the nest underground. Each chamber unlocks something new.</p>
+          <div id="chList"></div>
+        </section>
+
+        <!-- Migration -->
+        <section class="panel" aria-label="Migration">
+          <h2>🦋 Migration</h2>
+          <p class="sub">When a nest outgrows its hill, the colony moves on. Start fresh — keep your mutants, and earn Royal Jelly that boosts every future colony.</p>
+          <div class="item">
+            <div class="icon" style="font-size:28px">🍯</div>
+            <div class="info">
+              <div class="name">Royal Jelly <span class="owned" id="migOwned">0</span></div>
+              <div class="desc">Fed to a new queen before the big move. The colony remembers.</div>
+              <div class="effect" id="migEffect">Permanent bonus: +0% to all production</div>
+            </div>
+            <button class="buy" id="migBtn"></button>
+          </div>
+          <p class="sub" id="migGain" style="margin:10px 0 0"></p>
+        </section>
+
+        <!-- Sponsored boosts -->
+        <section class="panel" aria-label="Sponsored boosts">
+          <h2>📺 Sponsored Boosts</h2>
+          <p class="sub">Free boosts, courtesy of our sponsors. Watch a short ad, get a big kick — that's how Antastic stays free.</p>
+          <div class="item">
+            <div class="icon" style="font-size:28px">⚡</div>
+            <div class="info">
+              <div class="name">Colony Boost</div>
+              <div class="desc" id="adBoostNote">A word from our sponsor doubles everything your ants make.</div>
+              <div class="effect">2× ALL production for 5 minutes</div>
+            </div>
+            <button class="buy" id="adBoostBtn"></button>
+          </div>
+          <div class="item">
+            <div class="icon" style="font-size:28px">🎰</div>
+            <div class="info">
+              <div class="name">Sugar Jackpot</div>
+              <div class="desc" id="adJackNote">Feeling lucky? The jackpot pays out 15 minutes of production, instantly.</div>
+              <div class="effect">Instant food = 15 min of production</div>
+            </div>
+            <button class="buy" id="adJackBtn"></button>
+          </div>
+          <p class="sub" style="margin:10px 0 0">Psst — a Sugar Rush 🍬 also pops up now and then while you play. Catch it for 60 seconds of ×5 taps!</p>
+        </section>
+
+        <!-- Mutants -->
+        <section class="panel" aria-label="Mutant collection">
+          <h2>✨ Mutant Collection</h2>
+          <p class="sub" id="mutSub">Build the Mutation Chamber to start discovering rare mutant ants. Each one boosts all production by +20%, forever.</p>
+          <div class="mutants" id="mutGrid"></div>
+        </section>
+
+        <!-- Save & transfer -->
+        <section class="panel" aria-label="Save and transfer">
+          <h2>💾 Save &amp; Transfer</h2>
+          <p class="sub">Your colony autosaves in this browser — close the tab and come back anytime; your ants keep earning while you're gone (up to 8 hours). Export a save file to move your colony to another device.</p>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <button class="buy" id="exportBtn" style="flex:1">Export save<small>download .json</small></button>
+            <button class="buy" id="importBtn" style="flex:1">Import save<small>from a save file</small></button>
+            <button class="buy" id="resetBtn" style="flex:1">New colony<small>start over</small></button>
+          </div>
+          <input type="file" id="importFile" accept=".json,application/json" hidden />
+        </section>
+      </div>
+
+      <div class="foot-stats">
+        <span>Total food gathered: <b id="ftTotal">0</b></span>
+        <span>Mutants found: <b id="ftMut">0 / 8</b></span>
+        <span>Royal Jelly: <b id="ftJelly">0</b></span>
+        <span>Migrations: <b id="ftMig">0</b></span>
+        <span>Colony age: <b id="ftAge">0:00</b></span>
+      </div>
+    </div>
+
+    <!-- Away earnings modal -->
+    <div class="overlay" id="awayOverlay">
+      <div class="modal">
+        <h3>Welcome back! 🐜</h3>
+        <p>Your colony kept working while you were away:</p>
+        <div class="big" id="awayAmount">+0</div>
+        <p id="awayTime">for 0m</p>
+        <button id="awayDouble">📺 Double it — watch an ad</button>
+        <button id="awayClose" class="ghost">Sweet!</button>
+      </div>
+    </div>
+
+    <!-- Mutant discovery modal -->
+    <div class="overlay" id="mutOverlay">
+      <div class="modal">
+        <div id="mutArt"></div>
+        <h3>Mutant discovered!</h3>
+        <div class="big" id="mutName">Golden Ant</div>
+        <p>All colony production +20%, permanently.</p>
+        <button id="mutClose">Amazing!</button>
+      </div>
+    </div>
+
+    <!-- Migration confirm modal -->
+    <div class="overlay" id="migOverlay">
+      <div class="modal">
+        <h3>Migrate the colony? 🦋</h3>
+        <p id="migText">The colony packs up and moves to a fresh hill.</p>
+        <div class="big" id="migBig">+1 Royal Jelly</div>
+        <p>Food, ants, upgrades and chambers reset. Mutants and Royal Jelly are kept forever.</p>
+        <button id="migConfirm">Migrate!</button>
+        <button id="migCancel" class="ghost">Not yet</button>
+      </div>
+    </div>
+
+    <!-- Sugar Rush offer modal -->
+    <div class="overlay" id="feastOverlay">
+      <div class="modal">
+        <div style="font-size:64px">🍬</div>
+        <h3>Sugar Rush!</h3>
+        <p>A dropped lollipop! Watch a short ad and your taps are worth <b>×5 for 60 seconds</b>.</p>
+        <button id="feastBtn">📺 Watch ad — start the rush!</button>
+        <button id="feastSkip" class="ghost">No thanks</button>
+      </div>
+    </div>
+
+    <div id="toast" role="status"></div>
+
+    <!-- CrazyGames SDK v3 (current official version): used for real rewarded
+         ads when the game runs on crazygames.com; everywhere else the
+         built-in simulated break runs. -->
+    <script src="https://sdk.crazygames.com/crazygames-sdk-v3.js"></script>
+    <script>
+    "use strict";
+    /* ================= Antastic =================
+       1 resource (food) · 3 ant types · 3 upgrade lines · 4 chambers
+       Mutants · migration prestige · away earnings · browser autosave
+       Sponsored (rewarded-ad) boosts · WebAudio sound               */
+
+    const $ = (id) => document.getElementById(id);
+
+    /* ---------- formatting ---------- */
+    function fmt(n) {
+      if (n < 1000) return Math.floor(n).toString();
+      const units = ["K", "M", "B", "T", "Qa", "Qi", "Sx"];
+      let u = -1;
+      while (n >= 1000 && u < units.length - 1) { n /= 1000; u++; }
+      return (n >= 100 ? n.toFixed(0) : n >= 10 ? n.toFixed(1) : n.toFixed(2)) + units[u];
+    }
+    function fmtTime(sec) {
+      sec = Math.floor(sec);
+      const h = Math.floor(sec / 3600), m = Math.floor((sec % 3600) / 60), s = sec % 60;
+      if (h > 0) return h + "h " + m + "m";
+      if (m > 0) return m + "m " + s + "s";
+      return s + "s";
+    }
+
+    /* ---------- ant icon (inline SVG, tinted via currentColor) ---------- */
+    function antSVG(color, glow) {
+      return '<svg viewBox="0 0 64 64" fill="none" aria-hidden="true">' +
+        (glow ? '<circle cx="32" cy="34" r="26" fill="' + glow + '" opacity="0.35"/>' : '') +
+        '<g stroke="' + color + '" stroke-width="3" stroke-linecap="round">' +
+        '<path d="M22 38 L12 48"/><path d="M26 42 L20 54"/><path d="M38 42 L42 54"/>' +
+        '<path d="M42 38 L52 48"/><path d="M24 26 L14 16"/><path d="M30 23 L26 10"/></g>' +
+        '<ellipse cx="18" cy="34" rx="9" ry="7.5" fill="' + color + '"/>' +
+        '<ellipse cx="33" cy="36" rx="8" ry="6.5" fill="' + color + '" opacity="0.85"/>' +
+        '<circle cx="46" cy="32" r="6.5" fill="' + color + '"/>' +
+        '<circle cx="48.5" cy="30" r="1.6" fill="#fff" opacity="0.9"/></svg>';
+    }
+
+    /* ---------- game data ---------- */
+    const ANTS = {
+      worker:  { name: "Worker Ant",  icon: "#8a5a33", baseCost: 10,   growth: 1.15, baseProd: 1,
+                 desc: "Hauls crumbs back to the nest, non-stop.", per: "+1 food/s each" },
+      scout:   { name: "Scout Ant",   icon: "#4c9a3f", baseCost: 120,  growth: 1.15, baseProd: 0,
+                 desc: "Finds the biggest crumbs. Boosts your taps and can crit.", per: "+3 per tap, +2% crit chance each" },
+      soldier: { name: "Soldier Ant", icon: "#c4502f", baseCost: 1500, growth: 1.16, baseProd: 5,
+                 desc: "Hauls whole prey home and guards the colony.", per: "+5 food/s and +3% to everything, each", lockedBy: "queens" }
+    };
+    const UPGRADES = {
+      jaws:      { name: "Strong Jaws",       icon: "🦷", costs: [100, 2500, 60000, 1500000],
+                   desc: "Sharper mandibles carry double per trip.", per: "Tap power ×2 per tier" },
+      forage:    { name: "Foraging Lines",    icon: "🛤️", costs: [150, 4000, 100000, 2500000],
+                   desc: "Pheromone highways keep every hauler at full speed.", per: "Ant production ×2 per tier" },
+      pheromone: { name: "Pheromone Network", icon: "📡", costs: [1000, 25000, 600000, 15000000],
+                   desc: "The whole colony moves as one mind.", per: "ALL production ×2 per tier" }
+    };
+    const CHAMBERS = {
+      nursery:  { name: "Nursery",           icon: "🥚", cost: 150,
+                  desc: "Warm brood room. A free egg hatches into a worker every 20s.", per: "Auto-hatch workers" },
+      larder:   { name: "Food Larder",       icon: "🏺", cost: 2500,
+                  desc: "Deep storage keeps everyone fed and fast.", per: "All production ×2" },
+      queens:   { name: "Queen's Chamber",   icon: "👑", cost: 25000,
+                  desc: "A throne room fit for Her Majesty. Unlocks Soldier Ants.", per: "Unlocks soldiers" },
+      mutation: { name: "Mutation Chamber",  icon: "🧪", cost: 250000,
+                  desc: "Strange spores drift here. Rare mutant ants may hatch…", per: "Unlocks mutant discoveries" }
+    };
+    const MUTANTS = [
+      { name: "Golden Ant",  color: "#e8a13a", glow: "#ffd97a" },
+      { name: "Crystal Ant", color: "#5ec8d8", glow: "#a8ecff" },
+      { name: "Magma Ant",   color: "#e2543a", glow: "#ff9a6a" },
+      { name: "Shadow Ant",  color: "#4a4458", glow: "#9a92b8" },
+      { name: "Jungle Ant",  color: "#3fae5a", glow: "#8fe3a8" },
+      { name: "Frost Ant",   color: "#7ab8e8", glow: "#c8e8ff" },
+      { name: "Royal Ant",   color: "#b45ec9", glow: "#e3a8f5" },
+      { name: "Titan Ant",   color: "#8a5a33", glow: "#d8a86a" }
+    ];
+
+    /* ---------- state (session in memory; exportable via save file) ---------- */
+    const S = {
+      food: 0, totalEarned: 0, runEarned: 0, taps: 0,
+      jelly: 0, migrations: 0,
+      sound: true, boostUntil: 0, feastUntil: 0, feastTimer: 0, pendingAway: 0,
+      ads: { boost: 0, jackpot: 0, feast: 0 },
+      ants:   { worker: { n: 0, bought: 0 }, scout: { n: 0, bought: 0 }, soldier: { n: 0, bought: 0 } },
+      ups:    { jaws: 0, forage: 0, pheromone: 0 },
+      chambers: { nursery: false, larder: false, queens: false, mutation: false },
+      mutants: new Set(),
+      nurseryClock: 0,
+      buyQty: 1,
+      bornAt: Date.now(),
+      hiddenAt: null
+    };
+
+    /* ---------- derived values ---------- */
+    function antCost(key) {
+      const a = ANTS[key];
+      return Math.ceil(a.baseCost * Math.pow(a.growth, S.ants[key].bought));
+    }
+    function bulkCost(key, qty) {
+      const a = ANTS[key], b = S.ants[key].bought;
+      let total = 0;
+      for (let i = 0; i < qty; i++) total += Math.ceil(a.baseCost * Math.pow(a.growth, b + i));
+      return total;
+    }
+    function tapPower() {
+      let t = (1 + S.ants.scout.n * 3) * Math.pow(2, S.ups.jaws);
+      if (S.boostUntil > Date.now()) t *= 2;
+      if (S.feastUntil > Date.now()) t *= 5;
+      return t;
+    }
+    function critChance() { return Math.min(0.5, S.ants.scout.n * 0.02); }
+    function globalMult() {
+      let m = Math.pow(2, S.ups.pheromone);
+      if (S.chambers.larder) m *= 2;
+      m *= 1 + S.ants.soldier.n * 0.03;
+      m *= 1 + S.mutants.size * 0.20;
+      m *= 1 + S.jelly * 0.25;
+      if (S.boostUntil > Date.now()) m *= 2;
+      return m;
+    }
+    function perSec() {
+      const antProd = (S.ants.worker.n * ANTS.worker.baseProd + S.ants.soldier.n * ANTS.soldier.baseProd) * Math.pow(2, S.ups.forage);
+      return antProd * globalMult();
+    }
+    function totalAnts() { return S.ants.worker.n + S.ants.scout.n + S.ants.soldier.n; }
+
+    /* ---------- sound (tiny WebAudio blips, no audio files) ---------- */
+    const SoundFX = (() => {
+      let actx = null;
+      function ac() {
+        if (!S.sound) return null;
+        try {
+          if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)();
+          if (actx.state === "suspended") actx.resume();
+          return actx;
+        } catch (e) { return null; }
+      }
+      function tone(freq, dur, type, vol, delay, slideTo) {
+        const c = ac(); if (!c) return;
+        const t0 = c.currentTime + (delay || 0);
+        const o = c.createOscillator(), g = c.createGain();
+        o.type = type; o.frequency.setValueAtTime(freq, t0);
+        if (slideTo) o.frequency.exponentialRampToValueAtTime(slideTo, t0 + dur);
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.exponentialRampToValueAtTime(vol, t0 + 0.015);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        o.connect(g); g.connect(c.destination);
+        o.start(t0); o.stop(t0 + dur + 0.05);
+      }
+      return {
+        pop(crit) { tone(crit ? 640 : 400 + Math.random() * 90, 0.09, "triangle", 0.09, 0, crit ? 980 : 620); },
+        buy() { tone(520, 0.07, "square", 0.045, 0); tone(780, 0.1, "square", 0.045, 0.06); },
+        hatch() { tone(480, 0.1, "sine", 0.07, 0, 820); },
+        fanfare() { [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.16, "triangle", 0.09, i * 0.09)); },
+        jingle() { [392, 523, 659, 784, 659, 880].forEach((f, i) => tone(f, 0.15, "triangle", 0.08, i * 0.08)); }
+      };
+    })();
+    function updateSoundBtn() { $("soundBtn").textContent = S.sound ? "🔊" : "🔇"; }
+
+    /* ---------- sponsored boosts (rewarded-ad slots) ----------
+       On CrazyGames the platform's rewarded-ad SDK serves a real ad;
+       anywhere else (or if the SDK fails) a short simulated break
+       stands in, so the reward flow works in every environment.     */
+    let cgReady = false;
+    function cgGameplay(start) {
+      // SDK v3 game events: tell the platform when play starts/stops
+      // (e.g. pause reporting while a rewarded ad is on screen).
+      try {
+        const g = window.CrazyGames && CrazyGames.SDK && CrazyGames.SDK.game;
+        if (!g) return;
+        if (start && g.gameplayStart) g.gameplayStart();
+        if (!start && g.gameplayStop) g.gameplayStop();
+      } catch (e) { /* game events are best-effort */ }
+    }
+    try {
+      if (window.CrazyGames && CrazyGames.SDK && CrazyGames.SDK.init) {
+        CrazyGames.SDK.init().then(() => {
+          cgReady = true;
+          // SDK v3: signal that loading is done and play has begun.
+          try { if (CrazyGames.SDK.game && CrazyGames.SDK.game.loadingStop) CrazyGames.SDK.game.loadingStop(); } catch (e) {}
+          cgGameplay(true);
+        }).catch(() => { cgReady = false; });
+      }
+    } catch (e) { cgReady = false; }
+    function playAd(btn, seconds, onDone) {
+      if (btn.dataset.playing) return;
+      btn.dataset.playing = "1";
+      const orig = btn.innerHTML;
+      btn.disabled = true;
+      let settled = false;
+      const finish = () => {
+        if (settled) return;
+        settled = true;
+        delete btn.dataset.playing;
+        btn.disabled = false;
+        btn.innerHTML = orig;
+        onDone();
+      };
+      const simBreak = () => {
+        if (settled) return;
+        let left = seconds;
+        btn.textContent = "📺 Ad playing… " + left + "s";
+        const iv = setInterval(() => {
+          left--;
+          if (left <= 0) { clearInterval(iv); finish(); }
+          else btn.textContent = "📺 Ad playing… " + left + "s";
+        }, 1000);
+      };
+      if (cgReady && CrazyGames.SDK.ad && CrazyGames.SDK.ad.requestAd) {
+        btn.textContent = "📺 Loading ad…";
+        // If the SDK never calls back, fall back to the simulated break.
+        const watchdog = setTimeout(simBreak, 8000);
+        const callbacks = {
+          adStarted: () => { clearTimeout(watchdog); btn.textContent = "📺 Ad playing…"; cgGameplay(false); },
+          adFinished: () => { clearTimeout(watchdog); cgGameplay(true); finish(); },
+          adError: () => { clearTimeout(watchdog); cgGameplay(true); simBreak(); }
+        };
+        try {
+          // SDK v3 signature: requestAd takes the ad type as a string.
+          CrazyGames.SDK.ad.requestAd("rewarded", callbacks);
+        } catch (e) { clearTimeout(watchdog); cgGameplay(true); simBreak(); }
+        return;
+      }
+      simBreak();
+    }
+    function grantAdReward(key) {
+      const now = Date.now();
+      if (key === "boost") {
+        S.boostUntil = Math.max(now, S.boostUntil) + 5 * 60 * 1000;
+        S.ads.boost = now;
+        toast("⚡ Colony Boost! 2× production for 5 minutes");
+        SoundFX.jingle();
+      } else if (key === "jackpot") {
+        const amt = Math.max(tapPower() * 10, perSec() * 900);
+        gain(amt);
+        S.ads.jackpot = now;
+        toast("🎰 Sugar Jackpot! +" + fmt(amt) + " food");
+        SoundFX.fanfare();
+      } else if (key === "feast") {
+        S.feastUntil = now + 60 * 1000;
+        S.ads.feast = now;
+        toast("🍬 Sugar Rush! Taps ×5 for 60 seconds — GO!");
+        SoundFX.fanfare();
+      }
+      saveLocal();
+      refresh(true);
+    }
+
+    /* ---------- actions ---------- */
+    function gain(amount) { S.food += amount; S.totalEarned += amount; S.runEarned += amount; }
+    function forage(x, y) {
+      const crit = Math.random() < critChance();
+      const amt = tapPower() * (crit ? 5 : 1);
+      gain(amt); S.taps++;
+      SoundFX.pop(crit);
+      const rect = $("sceneCard").getBoundingClientRect();
+      const inside = x !== undefined && x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom;
+      spawnFloater(amt, crit, inside ? x : undefined, inside ? y : undefined);
+      pulsePile();
+      refresh(true);
+    }
+    function buyAnt(key) {
+      const qty = S.buyQty;
+      const cost = bulkCost(key, qty);
+      if (S.food < cost) return;
+      S.food -= cost;
+      S.ants[key].n += qty; S.ants[key].bought += qty;
+      maybeMutant(qty);
+      toast(ANTS[key].name + " ×" + qty + " joined the colony!");
+      SoundFX.buy();
+      refresh(true);
+    }
+    function buyUpgrade(key) {
+      const lvl = S.ups[key];
+      if (lvl >= UPGRADES[key].costs.length) return;
+      const cost = UPGRADES[key].costs[lvl];
+      if (S.food < cost) return;
+      S.food -= cost; S.ups[key]++;
+      toast(UPGRADES[key].name + " tier " + S.ups[key] + "!");
+      SoundFX.buy();
+      refresh(true);
+    }
+    function buyChamber(key) {
+      if (S.chambers[key]) return;
+      const cost = CHAMBERS[key].cost;
+      if (S.food < cost) return;
+      S.food -= cost; S.chambers[key] = true;
+      toast(CHAMBERS[key].name + " dug! " + CHAMBERS[key].per);
+      SoundFX.buy();
+      if (key === "mutation") $("mutSub").textContent = "The spores are working — hatching ants can now reveal mutants. Each one boosts all production by +20%, forever.";
+      refresh(true);
+    }
+    /* ---------- migration (prestige) ---------- */
+    function jellyGain() { return Math.floor(Math.sqrt(S.runEarned / 100000)); }
+    function migrate() {
+      const g = jellyGain();
+      if (g < 1 || !S.chambers.queens) return;
+      S.jelly += g; S.migrations++;
+      S.food = 0; S.runEarned = 0; S.nurseryClock = 0;
+      Object.keys(S.ants).forEach((k) => { S.ants[k].n = 0; S.ants[k].bought = 0; });
+      Object.keys(S.ups).forEach((k) => { S.ups[k] = 0; });
+      Object.keys(S.chambers).forEach((k) => { S.chambers[k] = false; });
+      $("mutSub").textContent = "Build the Mutation Chamber to start discovering rare mutant ants. Each one boosts all production by +20%, forever.";
+      $("migOverlay").classList.remove("show");
+      toast("New nest, new beginnings! +" + g + " Royal Jelly 🍯");
+      SoundFX.jingle();
+      saveLocal();
+      refresh(true);
+    }
+    function maybeMutant(eggs) {
+      if (!S.chambers.mutation) return;
+      const remaining = MUTANTS.map((m, i) => i).filter((i) => !S.mutants.has(i));
+      if (!remaining.length) return;
+      for (let i = 0; i < eggs; i++) {
+        if (Math.random() < 0.10) {
+          const idx = remaining[Math.floor(Math.random() * remaining.length)];
+          S.mutants.add(idx);
+          $("mutArt").innerHTML = antSVG(MUTANTS[idx].color, MUTANTS[idx].glow);
+          $("mutName").textContent = MUTANTS[idx].name;
+          $("mutOverlay").classList.add("show");
+          SoundFX.fanfare();
+          buildMutants();
+          return;
+        }
+      }
+    }
+
+    /* ---------- save export / import / reset ---------- */
+    const AWAY_CAP_SEC = 8 * 3600; // away earnings on import are capped at 8 hours
+    function serializeSave() {
+      return JSON.stringify({
+        game: "antastic", v: 1, savedAt: Date.now(),
+        food: S.food, totalEarned: S.totalEarned, runEarned: S.runEarned, taps: S.taps,
+        jelly: S.jelly, migrations: S.migrations, bornAt: S.bornAt,
+        nurseryClock: S.nurseryClock,
+        ants: S.ants, ups: S.ups, chambers: S.chambers,
+        mutants: Array.from(S.mutants),
+        sound: S.sound, ads: S.ads,
+        boostLeft: Math.max(0, S.boostUntil - Date.now()),
+        feastLeft: Math.max(0, S.feastUntil - Date.now())
+      }, null, 1);
+    }
+    function applySave(d) {
+      const num = (v, fb) => (typeof v === "number" && isFinite(v) && v >= 0 ? v : fb);
+      const cnt = (o) => ({ n: Math.floor(num(o && o.n, 0)), bought: Math.floor(num(o && o.bought, 0)) });
+      S.food = num(d.food, 0);
+      S.totalEarned = num(d.totalEarned, 0);
+      S.runEarned = num(d.runEarned, 0);
+      S.taps = Math.floor(num(d.taps, 0));
+      S.jelly = Math.floor(num(d.jelly, 0));
+      S.migrations = Math.floor(num(d.migrations, 0));
+      S.bornAt = num(d.bornAt, Date.now());
+      S.nurseryClock = Math.min(20, num(d.nurseryClock, 0));
+      S.ants = { worker: cnt(d.ants && d.ants.worker), scout: cnt(d.ants && d.ants.scout), soldier: cnt(d.ants && d.ants.soldier) };
+      Object.keys(UPGRADES).forEach((k) => {
+        S.ups[k] = Math.min(UPGRADES[k].costs.length, Math.floor(num(d.ups && d.ups[k], 0)));
+      });
+      Object.keys(CHAMBERS).forEach((k) => { S.chambers[k] = !!(d.chambers && d.chambers[k]); });
+      S.mutants = new Set((Array.isArray(d.mutants) ? d.mutants : []).filter((i) => Number.isInteger(i) && i >= 0 && i < MUTANTS.length));
+      S.sound = d.sound !== false;
+      S.ads = { boost: num(d.ads && d.ads.boost, 0), jackpot: num(d.ads && d.ads.jackpot, 0), feast: num(d.ads && d.ads.feast, 0) };
+      S.boostUntil = Date.now() + num(d.boostLeft, 0);
+      S.feastUntil = Date.now() + num(d.feastLeft, 0);
+      S.pendingAway = 0;
+      updateSoundBtn();
+      S.hiddenAt = null;
+      buildAnts(); buildUpgrades(); buildChambers(); buildMutants();
+      $("mutSub").textContent = S.chambers.mutation
+        ? "The spores are working — hatching ants can now reveal mutants. Each one boosts all production by +20%, forever."
+        : "Build the Mutation Chamber to start discovering rare mutant ants. Each one boosts all production by +20%, forever.";
+      // away earnings for the time since the save was exported
+      const awaySec = Math.min(AWAY_CAP_SEC, Math.max(0, (Date.now() - num(d.savedAt, Date.now())) / 1000));
+      const earned = perSec() * awaySec;
+      if (awaySec >= 30 && earned >= 1) {
+        gain(earned);
+        S.pendingAway = earned;
+        $("awayAmount").textContent = "+" + fmt(earned) + " food";
+        $("awayTime").textContent = "while you were away for " + fmtTime(awaySec);
+        $("awayOverlay").classList.add("show");
+      }
+      refresh(true);
+    }
+    function exportSave() {
+      const blob = new Blob([serializeSave()], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = "antastic-save.json";
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 4000);
+      toast("Save exported — keep the file somewhere safe! 💾");
+    }
+    function importSaveFile(file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        try {
+          const d = JSON.parse(reader.result);
+          if (!d || d.game !== "antastic") throw new Error("not an antastic save");
+          applySave(d);
+          toast("Colony restored! Welcome back 🐜");
+        } catch (e) {
+          toast("That file isn't an Antastic save 😕");
+        }
+      };
+      reader.readAsText(file);
+    }
+    /* ---------- autosave (this browser, so closing the page keeps progress) ---------- */
+    const SAVE_KEY = "antastic-save-v1";
+    function saveLocal() {
+      try { localStorage.setItem(SAVE_KEY, serializeSave()); } catch (e) { /* storage unavailable */ }
+    }
+    function loadLocal() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return false;
+        const d = JSON.parse(raw);
+        if (!d || d.game !== "antastic") return false;
+        applySave(d);
+        return true;
+      } catch (e) { return false; }
+    }
+    let resetArmed = false, resetTimer = null;
+    function resetColony(btn) {
+      if (!resetArmed) {
+        resetArmed = true;
+        btn.innerHTML = "Tap again<small>really start over?</small>";
+        clearTimeout(resetTimer);
+        resetTimer = setTimeout(() => { resetArmed = false; btn.innerHTML = "New colony<small>start over</small>"; }, 3500);
+        return;
+      }
+      resetArmed = false;
+      S.food = 0; S.totalEarned = 0; S.runEarned = 0; S.taps = 0;
+      S.jelly = 0; S.migrations = 0; S.nurseryClock = 0; S.bornAt = Date.now(); S.hiddenAt = null;
+      S.boostUntil = 0; S.feastUntil = 0; S.feastTimer = 0; S.pendingAway = 0;
+      S.ads = { boost: 0, jackpot: 0, feast: 0 };
+      Object.keys(S.ants).forEach((k) => { S.ants[k].n = 0; S.ants[k].bought = 0; });
+      Object.keys(S.ups).forEach((k) => { S.ups[k] = 0; });
+      Object.keys(S.chambers).forEach((k) => { S.chambers[k] = false; });
+      S.mutants = new Set();
+      buildAnts(); buildUpgrades(); buildChambers(); buildMutants();
+      $("mutSub").textContent = "Build the Mutation Chamber to start discovering rare mutant ants. Each one boosts all production by +20%, forever.";
+      toast("A fresh hill, a fresh start 🌱");
+      refresh(true);
+      saveLocal();
+    }
+
+    /* ---------- build shop DOM ---------- */
+    function itemShell(iconHTML, name, owned, desc, per) {
+      return '<div class="icon">' + iconHTML + '</div>' +
+        '<div class="info"><div class="name">' + name + (owned !== null ? ' <span class="owned">' + owned + '</span>' : '') + '</div>' +
+        '<div class="desc">' + desc + '</div><div class="effect">' + per + '</div></div>';
+    }
+    function buildAnts() {
+      const list = $("antList"); list.innerHTML = "";
+      Object.keys(ANTS).forEach((key) => {
+        const a = ANTS[key];
+        const locked = a.lockedBy && !S.chambers[a.lockedBy];
+        const div = document.createElement("div");
+        div.className = "item" + (locked ? " locked" : "");
+        div.id = "ant-" + key;
+        div.innerHTML = itemShell(antSVG(a.icon), a.name, S.ants[key].n, a.desc, a.per) +
+          '<button class="buy" data-ant="' + key + '"></button>';
+        list.appendChild(div);
+        div.querySelector("button").addEventListener("click", () => buyAnt(key));
+      });
+    }
+    function buildUpgrades() {
+      const list = $("upList"); list.innerHTML = "";
+      Object.keys(UPGRADES).forEach((key) => {
+        const u = UPGRADES[key];
+        const div = document.createElement("div");
+        div.className = "item"; div.id = "up-" + key;
+        let pips = '<div class="pips">';
+        for (let i = 0; i < u.costs.length; i++) pips += '<i class="' + (i < S.ups[key] ? "f" : "") + '"></i>';
+        pips += "</div>";
+        div.innerHTML = '<div class="icon" style="font-size:28px">' + u.icon + '</div>' +
+          '<div class="info"><div class="name">' + u.name + '</div><div class="desc">' + u.desc + '</div>' +
+          '<div class="effect">' + u.per + '</div>' + pips + '</div>' +
+          '<button class="buy"></button>';
+        list.appendChild(div);
+        div.querySelector("button").addEventListener("click", () => buyUpgrade(key));
+      });
+    }
+    function buildChambers() {
+      const list = $("chList"); list.innerHTML = "";
+      Object.keys(CHAMBERS).forEach((key) => {
+        const c = CHAMBERS[key];
+        const div = document.createElement("div");
+        div.className = "item"; div.id = "ch-" + key;
+        div.innerHTML = '<div class="icon" style="font-size:28px">' + c.icon + '</div>' +
+          '<div class="info"><div class="name">' + c.name + '</div><div class="desc">' + c.desc + '</div>' +
+          '<div class="effect">' + c.per + '</div></div><button class="buy"></button>';
+        list.appendChild(div);
+        div.querySelector("button").addEventListener("click", () => buyChamber(key));
+      });
+    }
+    function buildMutants() {
+      const grid = $("mutGrid"); grid.innerHTML = "";
+      MUTANTS.forEach((m, i) => {
+        const found = S.mutants.has(i);
+        const div = document.createElement("div");
+        div.className = "mutant" + (found ? "" : " miss");
+        div.innerHTML = antSVG(m.color, found ? m.glow : null) +
+          '<div class="mname">' + (found ? m.name : "???") + '</div>' +
+          '<div class="mbonus">' + (found ? "+20% production" : "undiscovered") + '</div>';
+        grid.appendChild(div);
+      });
+    }
+
+    /* ---------- sponsored boosts UI ---------- */
+    function renderAds() {
+      const now = Date.now();
+      const bBtn = $("adBoostBtn"), bNote = $("adBoostNote");
+      if (bBtn && !bBtn.dataset.playing) {
+        if (S.boostUntil > now) {
+          bBtn.disabled = true;
+          bBtn.innerHTML = "Boost active!<small>" + fmtTime((S.boostUntil - now) / 1000) + " left</small>";
+          bNote.textContent = "Your colony is running at double speed. 🐜💨";
+        } else if (now - (S.ads.boost || 0) < 300000) {
+          bBtn.disabled = true;
+          bBtn.innerHTML = "Boost<small>back in " + fmtTime(300 - (now - S.ads.boost) / 1000) + "</small>";
+          bNote.textContent = "The boost sponsor returns soon.";
+        } else {
+          bBtn.disabled = false;
+          bBtn.innerHTML = "Watch ad<small>2× for 5 min</small>";
+          bNote.textContent = "A word from our sponsor doubles everything your ants make.";
+        }
+      }
+      const jBtn = $("adJackBtn"), jNote = $("adJackNote");
+      if (jBtn && !jBtn.dataset.playing) {
+        if (totalAnts() < 1) {
+          jBtn.disabled = true;
+          jBtn.innerHTML = "Jackpot<small>hatch an ant first</small>";
+          jNote.textContent = "The jackpot scales with your colony — hatch an ant to unlock it.";
+        } else if (now - (S.ads.jackpot || 0) < 600000) {
+          jBtn.disabled = true;
+          jBtn.innerHTML = "Jackpot<small>back in " + fmtTime(600 - (now - S.ads.jackpot) / 1000) + "</small>";
+          jNote.textContent = "The jackpot refills — check back soon.";
+        } else {
+          jBtn.disabled = false;
+          jBtn.innerHTML = "Watch ad<small>instant food</small>";
+          jNote.textContent = "Feeling lucky? The jackpot pays out 15 minutes of production, instantly.";
+        }
+      }
+      const dbl = $("awayDouble");
+      if (dbl && !dbl.dataset.playing) dbl.style.display = S.pendingAway > 0 ? "" : "none";
+    }
+
+    /* ---------- refresh UI ---------- */
+    function refresh(force) {
+      $("stFood").textContent = fmt(S.food);
+      $("stPerSec").innerHTML = fmt(perSec()) + "<small>/s</small>";
+      $("stPerTap").textContent = fmt(tapPower());
+      $("stAnts").textContent = totalAnts();
+      $("foragePer").textContent = "+" + fmt(tapPower()) + " food per tap" + (critChance() > 0 ? " · " + Math.round(critChance() * 100) + "% crit ×5" : "") + (S.feastUntil > Date.now() ? " · 🍬 RUSH ×5 " + fmtTime((S.feastUntil - Date.now()) / 1000) : "") + (S.boostUntil > Date.now() ? " · ⚡ 2×" : "");
+      $("ftTotal").textContent = fmt(S.totalEarned);
+      $("ftMut").textContent = S.mutants.size + " / " + MUTANTS.length;
+      $("ftJelly").textContent = S.jelly + " (+" + S.jelly * 25 + "%)";
+      $("ftMig").textContent = S.migrations;
+
+      // migration
+      const migBtn = $("migBtn");
+      $("migOwned").textContent = S.jelly;
+      $("migEffect").textContent = "Permanent bonus: +" + S.jelly * 25 + "% to all production";
+      if (!S.chambers.queens) {
+        migBtn.disabled = true;
+        migBtn.innerHTML = "Locked<small>Queen's Chamber</small>";
+        $("migGain").textContent = "Build the Queen's Chamber first — only a queen can lead the colony to a new nest.";
+      } else {
+        const g = jellyGain();
+        if (g < 1) {
+          migBtn.disabled = true;
+          migBtn.innerHTML = "Migrate<small>no jelly yet</small>";
+          $("migGain").textContent = "Gather " + fmt(Math.max(0, 100000 - S.runEarned)) + " more food this run to earn your first Royal Jelly.";
+        } else {
+          migBtn.disabled = false;
+          migBtn.innerHTML = "Migrate<small>+" + g + " jelly</small>";
+          $("migGain").textContent = "Migrating now earns " + g + " Royal Jelly (next at " + fmt(Math.pow(g + 1, 2) * 100000) + " food this run). Food, ants, upgrades and chambers reset — mutants and jelly stay.";
+        }
+      }
+
+      // ants
+      Object.keys(ANTS).forEach((key) => {
+        const row = $("ant-" + key); if (!row) return;
+        const a = ANTS[key];
+        const locked = a.lockedBy && !S.chambers[a.lockedBy];
+        row.classList.toggle("locked", !!locked);
+        row.querySelector(".owned").textContent = S.ants[key].n;
+        const btn = row.querySelector("button");
+        if (locked) { btn.disabled = true; btn.innerHTML = "Locked<small>Queen's Chamber</small>"; }
+        else {
+          const cost = bulkCost(key, S.buyQty);
+          btn.disabled = S.food < cost;
+          btn.innerHTML = "Hatch ×" + S.buyQty + "<small>" + fmt(cost) + " food</small>";
+        }
+      });
+      // upgrades
+      Object.keys(UPGRADES).forEach((key) => {
+        const row = $("up-" + key); if (!row) return;
+        const lvl = S.ups[key], u = UPGRADES[key];
+        const pips = row.querySelectorAll(".pips i");
+        pips.forEach((p, i) => p.classList.toggle("f", i < lvl));
+        const btn = row.querySelector("button");
+        if (lvl >= u.costs.length) { btn.disabled = true; btn.classList.add("done"); btn.innerHTML = "MAX"; }
+        else {
+          const cost = u.costs[lvl];
+          btn.disabled = S.food < cost;
+          btn.innerHTML = "Upgrade<small>" + fmt(cost) + " food</small>";
+        }
+      });
+      // chambers
+      Object.keys(CHAMBERS).forEach((key) => {
+        const row = $("ch-" + key); if (!row) return;
+        const btn = row.querySelector("button");
+        if (S.chambers[key]) { btn.disabled = true; btn.classList.add("done"); btn.innerHTML = "Built ✓"; }
+        else {
+          btn.disabled = S.food < CHAMBERS[key].cost;
+          btn.innerHTML = "Dig<small>" + fmt(CHAMBERS[key].cost) + " food</small>";
+        }
+      });
+      renderAds();
+      updateObjective();
+    }
+
+    /* ---------- objective guide ---------- */
+    const OBJECTIVES = [
+      { test: () => S.ants.worker.n >= 1, text: "Hatch your first Worker Ant", goal: () => [Math.min(S.food, 10), 10] },
+      { test: () => S.chambers.nursery, text: "Dig the Nursery (150 food)", goal: () => [Math.min(S.food, 150), 150] },
+      { test: () => S.ants.scout.n >= 1, text: "Hatch a Scout Ant (120 food)", goal: () => [Math.min(S.food, 120), 120] },
+      { test: () => S.chambers.larder, text: "Dig the Food Larder (2,500 food)", goal: () => [Math.min(S.food, 2500), 2500] },
+      { test: () => S.chambers.queens, text: "Dig the Queen's Chamber (25K food)", goal: () => [Math.min(S.food, 25000), 25000] },
+      { test: () => S.ants.soldier.n >= 1, text: "Hatch a Soldier Ant (1,500 food)", goal: () => [Math.min(S.food, 1500), 1500] },
+      { test: () => S.chambers.mutation, text: "Dig the Mutation Chamber (250K food)", goal: () => [Math.min(S.food, 250000), 250000] },
+      { test: () => S.migrations >= 1, text: "Migrate for Royal Jelly (100K food in one run)", goal: () => [Math.min(S.runEarned, 100000), 100000] },
+      { test: () => S.mutants.size >= MUTANTS.length, text: "Find all 8 mutant ants!", goal: () => [S.mutants.size, MUTANTS.length] }
+    ];
+    function updateObjective() {
+      const o = OBJECTIVES.find((x) => !x.test());
+      if (!o) { $("objText").textContent = "Colony complete — every mutant found. Legendary! 👑"; $("objBar").style.width = "100%"; return; }
+      $("objText").textContent = o.text;
+      const g = o.goal();
+      $("objBar").style.width = Math.min(100, (g[0] / g[1]) * 100) + "%";
+    }
+
+    /* ---------- toast & floaters ---------- */
+    let toastTimer = null;
+    function toast(msg) {
+      const t = $("toast"); t.textContent = msg; t.classList.add("show");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => t.classList.remove("show"), 2400);
+    }
+    function spawnFloater(amt, crit, x, y) {
+      const card = $("sceneCard");
+      const rect = card.getBoundingClientRect();
+      const el = document.createElement("div");
+      el.className = "floater" + (crit ? " crit" : "");
+      el.textContent = "+" + fmt(amt) + (crit ? " CRIT!" : "");
+      let px, py;
+      if (x !== undefined) { px = x - rect.left; py = y - rect.top; }
+      else { px = rect.width * (0.68 + Math.random() * 0.14); py = rect.height * 0.22; }
+      el.style.left = px + "px"; el.style.top = py + "px";
+      card.appendChild(el);
+      setTimeout(() => el.remove(), 950);
+    }
+
+    /* ================= Canvas scene ================= */
+    const cv = $("scene"), ctx = cv.getContext("2d");
+    const W = cv.width, H = cv.height, GROUND = 218;
+    let pilePulse = 0;
+    function pulsePile() { pilePulse = 1; }
+
+    const walkers = [];
+    function walkerTarget() { return Math.min(42, Math.max(totalAnts() > 0 ? 3 : 0, Math.round(totalAnts() * 0.9))); }
+    function makeWalker() {
+      return { t: Math.random(), dir: Math.random() < 0.5 ? 1 : -1, speed: 0.028 + Math.random() * 0.03,
+               lane: (Math.random() - 0.5) * 16, phase: Math.random() * Math.PI * 2, scale: 0.8 + Math.random() * 0.45 };
+    }
+    function drawAnt(x, y, dir, scale, phase, carrying, color) {
+      ctx.save(); ctx.translate(x, y); ctx.scale(dir * scale, scale);
+      ctx.strokeStyle = color; ctx.fillStyle = color; ctx.lineWidth = 2.4; ctx.lineCap = "round";
+      const lp = Math.sin(phase) * 4;
+      ctx.beginPath();
+      ctx.moveTo(-4, 2); ctx.lineTo(-9, 9 + lp); ctx.moveTo(1, 3); ctx.lineTo(-1, 10 - lp);
+      ctx.moveTo(7, 2); ctx.lineTo(11, 9 + lp); ctx.stroke();
+      ctx.beginPath();
+      ctx.ellipse(-11, 0, 8, 5.6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(1, 0.6, 6, 4.6, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(10.5, -1.4, 4.8, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(13, -5); ctx.quadraticCurveTo(17, -11, 21, -10);
+      ctx.moveTo(11, -5.6); ctx.quadraticCurveTo(12, -12, 16, -14); ctx.stroke();
+      if (carrying) {
+        ctx.fillStyle = "#69b957";
+        ctx.beginPath(); ctx.ellipse(-2, -11, 7.5, 3.6, -0.5, 0, Math.PI * 2); ctx.fill();
+        ctx.strokeStyle = "#4c9a3f"; ctx.lineWidth = 1.4;
+        ctx.beginPath(); ctx.moveTo(-8, -9); ctx.lineTo(4, -13); ctx.stroke();
+      }
+      ctx.restore();
+    }
+    function drawScene(now) {
+      const dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+      // sky
+      const sky = ctx.createLinearGradient(0, 0, 0, GROUND);
+      if (dark) { sky.addColorStop(0, "#1d2a3a"); sky.addColorStop(1, "#2c4030"); }
+      else { sky.addColorStop(0, "#aee2ff"); sky.addColorStop(1, "#e6f7d8"); }
+      ctx.fillStyle = sky; ctx.fillRect(0, 0, W, GROUND);
+      // sun / moon
+      ctx.fillStyle = dark ? "#e8e4c8" : "#ffd94d";
+      ctx.beginPath(); ctx.arc(W - 90, 52, 26, 0, Math.PI * 2); ctx.fill();
+      // grass
+      ctx.fillStyle = dark ? "#33512f" : "#69b957";
+      ctx.fillRect(0, GROUND - 14, W, 14);
+      ctx.strokeStyle = dark ? "#3f6a38" : "#4c9a3f"; ctx.lineWidth = 2;
+      for (let x = 6; x < W; x += 17) {
+        ctx.beginPath(); ctx.moveTo(x, GROUND - 12);
+        ctx.quadraticCurveTo(x + 3, GROUND - 26 - ((x * 7) % 9), x + 6, GROUND - 13); ctx.stroke();
+      }
+      // soil
+      const soil = ctx.createLinearGradient(0, GROUND, 0, H);
+      soil.addColorStop(0, dark ? "#4a3320" : "#9a6a42");
+      soil.addColorStop(1, dark ? "#2a1c10" : "#6e4525");
+      ctx.fillStyle = soil; ctx.fillRect(0, GROUND, W, H - GROUND);
+      ctx.fillStyle = "rgba(0,0,0,0.12)";
+      for (let i = 0; i < 40; i++) {
+        const px = (i * 173) % W, py = GROUND + 14 + ((i * 97) % (H - GROUND - 30));
+        ctx.beginPath(); ctx.arc(px, py, 2.4, 0, Math.PI * 2); ctx.fill();
+      }
+      // nest mound + entrance (left)
+      ctx.fillStyle = dark ? "#5a4030" : "#8a5f3a";
+      ctx.beginPath(); ctx.ellipse(150, GROUND - 6, 105, 34, 0, Math.PI, Math.PI * 2); ctx.fill();
+      ctx.fillStyle = "#241407";
+      ctx.beginPath(); ctx.ellipse(150, GROUND - 8, 26, 11, 0, 0, Math.PI * 2); ctx.fill();
+      // wooden sign
+      ctx.fillStyle = "#7a4a2b"; ctx.fillRect(52, GROUND - 62, 6, 34);
+      ctx.fillStyle = "#a9743f"; roundRect(18, GROUND - 88, 82, 28, 6); ctx.fill();
+      ctx.fillStyle = "#ffe9bd"; ctx.font = "700 14px Fredoka, sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("ANTASTIC", 59, GROUND - 69);
+      // berry pile (right) — the tap target
+      const bx = W - 170, by = GROUND - 16;
+      const pulse = 1 + pilePulse * 0.12;
+      ctx.save(); ctx.translate(bx, by); ctx.scale(pulse, pulse); ctx.translate(-bx, -by);
+      ctx.fillStyle = "#4c9a3f";
+      ctx.beginPath(); ctx.ellipse(bx, by - 34, 52, 15, -0.35, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(bx + 16, by - 22, 44, 13, 0.3, 0, Math.PI * 2); ctx.fill();
+      const berryCols = ["#c0392b", "#a93226", "#cd6155"];
+      [[-26, -12], [0, -18], [26, -12], [-13, -4], [13, -5], [0, -8]].forEach((p, i) => {
+        ctx.fillStyle = berryCols[i % 3];
+        ctx.beginPath(); ctx.arc(bx + p[0], by + p[1], 11, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = "rgba(255,255,255,0.5)";
+        ctx.beginPath(); ctx.arc(bx + p[0] - 3.5, by + p[1] - 3.5, 3.2, 0, Math.PI * 2); ctx.fill();
+      });
+      ctx.restore();
+      pilePulse = Math.max(0, pilePulse - 0.06);
+
+      // chambers underground (4 across)
+      const keys = Object.keys(CHAMBERS);
+      const cw = 218, ch = 118, gap = (W - 80 - cw * 4) / 3, y0 = H - ch - 26;
+      keys.forEach((key, i) => {
+        const x = 40 + i * (cw + gap);
+        const built = S.chambers[key];
+        // tunnel from surface
+        ctx.strokeStyle = built ? "rgba(30,17,6,0.55)" : "rgba(30,17,6,0.25)";
+        ctx.lineWidth = 13; ctx.beginPath();
+        ctx.moveTo(150 + i * 6, GROUND + 4);
+        ctx.quadraticCurveTo(x + cw / 2 - 60, GROUND + 90, x + cw / 2, y0 + 8); ctx.stroke();
+        // room
+        ctx.fillStyle = built ? (dark ? "#6b4a2e" : "#b0824f") : "rgba(35,20,8,0.35)";
+        roundRect(x, y0, cw, ch, 26); ctx.fill();
+        ctx.strokeStyle = built ? "rgba(255,233,189,0.5)" : "rgba(255,233,189,0.18)";
+        ctx.lineWidth = 2; roundRect(x, y0, cw, ch, 26); ctx.stroke();
+        ctx.font = "30px serif"; ctx.textAlign = "center";
+        ctx.globalAlpha = built ? 1 : 0.35;
+        ctx.fillText(CHAMBERS[key].icon, x + cw / 2, y0 + 52);
+        ctx.globalAlpha = 1;
+        ctx.fillStyle = built ? "#ffe9bd" : "rgba(255,233,189,0.45)";
+        ctx.font = "600 15.5px Fredoka, sans-serif";
+        ctx.fillText(built ? CHAMBERS[key].name : "???", x + cw / 2, y0 + 84);
+        if (key === "queens" && built) drawAnt(x + cw / 2 + 34, y0 + 44 + Math.sin(now / 600) * 2, -1, 1.5, 0, false, "#5a3a1e");
+        if (key === "nursery" && built) {
+          ctx.fillStyle = "#fff6e0";
+          for (let e = 0; e < 3; e++) { ctx.beginPath(); ctx.ellipse(x + 52 + e * 22, y0 + 96, 7, 9.5, 0, 0, Math.PI * 2); ctx.fill(); }
+        }
+      });
+
+      // walkers on the surface trail
+      const target = walkerTarget();
+      while (walkers.length < target) walkers.push(makeWalker());
+      if (walkers.length > target) walkers.length = target;
+      walkers.forEach((w) => {
+        w.t += w.speed * w.dir * 0.016;
+        if (w.t > 1) { w.t = 1; w.dir = -1; }
+        if (w.t < 0) { w.t = 0; w.dir = 1; }
+        const x = 176 + w.t * (W - 380);
+        const y = GROUND - 16 + w.lane * 0.4 + Math.sin(w.t * Math.PI * 2 + w.phase) * 2.5;
+        drawAnt(x, y, w.dir, w.scale, now / 90 + w.phase, w.dir < 0, "#3a2412");
+      });
+    }
+    function roundRect(x, y, w, h, r) {
+      ctx.beginPath();
+      ctx.moveTo(x + r, y);
+      ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
+      ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r);
+      ctx.closePath();
+    }
+
+    /* ---------- main loop (timestamp-based: hidden tabs still accrue) ---------- */
+    let lastTs = performance.now(), uiClock = 0, saveClock = 0;
+    function loop(now) {
+      const dt = Math.min(5, (now - lastTs) / 1000);
+      lastTs = now;
+      if (dt > 0 && !document.hidden) {
+        const p = perSec();
+        if (p > 0) gain(p * dt);
+        if (S.chambers.nursery) {
+          S.nurseryClock += dt;
+          if (S.nurseryClock >= 20) {
+            S.nurseryClock -= 20;
+            S.ants.worker.n++;
+            maybeMutant(1);
+            toast("An egg hatched in the Nursery! 🥚");
+            SoundFX.hatch();
+          }
+        }
+        saveClock += dt;
+        if (saveClock >= 15) { saveClock = 0; saveLocal(); }
+        // Sugar Rush offer: pops up periodically once the colony is going
+        const nowMs = Date.now();
+        if (S.feastUntil < nowMs && nowMs - (S.ads.feast || 0) > 120000 && totalAnts() >= 5 && !$("feastOverlay").classList.contains("show")) {
+          S.feastTimer += dt;
+          if (S.feastTimer >= 240) {
+            S.feastTimer = 0; S.ads.feast = nowMs;
+            $("feastOverlay").classList.add("show");
+            SoundFX.fanfare();
+          }
+        }
+      }
+      drawScene(now);
+      uiClock += dt;
+      if (uiClock > 0.2) { uiClock = 0; refresh(); $("ftAge").textContent = fmtTime((Date.now() - S.bornAt) / 1000); }
+      requestAnimationFrame(loop);
+    }
+
+    /* ---------- away earnings ---------- */
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) { S.hiddenAt = Date.now(); saveLocal(); return; }
+      if (S.hiddenAt) {
+        const awaySec = Math.min(AWAY_CAP_SEC, (Date.now() - S.hiddenAt) / 1000);
+        S.hiddenAt = null;
+        lastTs = performance.now(); // loop already accrued via dt cap; grant the rest here
+        if (awaySec >= 30) {
+          const earned = perSec() * awaySec;
+          if (earned >= 1) {
+            gain(earned);
+            S.pendingAway = earned;
+            $("awayAmount").textContent = "+" + fmt(earned) + " food";
+            $("awayTime").textContent = "while you were away for " + fmtTime(awaySec);
+            $("awayOverlay").classList.add("show");
+          }
+        }
+        refresh(true);
+      }
+    });
+
+    /* ---------- wiring ---------- */
+    $("forageBtn").addEventListener("click", (e) => forage(e.clientX, e.clientY));
+    cv.addEventListener("pointerdown", (e) => forage(e.clientX, e.clientY));
+    $("qty1").addEventListener("click", () => { S.buyQty = 1; $("qty1").classList.add("on"); $("qty10").classList.remove("on"); refresh(true); });
+    $("qty10").addEventListener("click", () => { S.buyQty = 10; $("qty10").classList.add("on"); $("qty1").classList.remove("on"); refresh(true); });
+    $("awayClose").addEventListener("click", () => { S.pendingAway = 0; $("awayOverlay").classList.remove("show"); refresh(true); });
+    $("awayDouble").addEventListener("click", (e) => playAd(e.currentTarget, 3, () => {
+      if (S.pendingAway > 0) { gain(S.pendingAway); toast("📺 Doubled! +" + fmt(S.pendingAway) + " bonus food"); S.pendingAway = 0; }
+      $("awayOverlay").classList.remove("show");
+      refresh(true);
+    }));
+    $("soundBtn").addEventListener("click", () => { S.sound = !S.sound; updateSoundBtn(); if (S.sound) SoundFX.pop(false); saveLocal(); });
+    $("adBoostBtn").addEventListener("click", (e) => playAd(e.currentTarget, 3, () => grantAdReward("boost")));
+    $("adJackBtn").addEventListener("click", (e) => playAd(e.currentTarget, 3, () => grantAdReward("jackpot")));
+    $("feastBtn").addEventListener("click", (e) => playAd(e.currentTarget, 3, () => { $("feastOverlay").classList.remove("show"); grantAdReward("feast"); }));
+    $("feastSkip").addEventListener("click", () => $("feastOverlay").classList.remove("show"));
+    window.addEventListener("beforeunload", saveLocal);
+    $("migBtn").addEventListener("click", () => {
+      $("migBig").textContent = "+" + jellyGain() + " Royal Jelly";
+      $("migOverlay").classList.add("show");
+    });
+    $("migConfirm").addEventListener("click", migrate);
+    $("migCancel").addEventListener("click", () => $("migOverlay").classList.remove("show"));
+    $("mutClose").addEventListener("click", () => $("mutOverlay").classList.remove("show"));
+    $("exportBtn").addEventListener("click", exportSave);
+    $("importBtn").addEventListener("click", () => $("importFile").click());
+    $("importFile").addEventListener("change", (e) => { if (e.target.files[0]) importSaveFile(e.target.files[0]); e.target.value = ""; });
+    $("resetBtn").addEventListener("click", (e) => resetColony(e.currentTarget));
+
+    buildAnts(); buildUpgrades(); buildChambers(); buildMutants();
+    if (loadLocal()) toast("Welcome back! Your colony was right where you left it 🐜");
+    updateSoundBtn();
+    refresh(true);
+    requestAnimationFrame(loop);
+    </script>
+  </body>
+</html>
