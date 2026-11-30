@@ -2,7 +2,7 @@
 
 An idle / clicker web game: hatch ants, dig chambers, discover rare mutant ants, and migrate your colony for Royal Jelly — your ants keep working while you're away.
 
-🎮 **Status:** submitted to CrazyGames on Nov 28, 2026 — awaiting review (Game ID 189206).
+🎮 **Status:** resubmitted to CrazyGames on Nov 29, 2026 — awaiting review (Game ID 190978).
 
 ![Antastic — underground colony, berry pile, mutant ants](assets/cover-1920x1080.png)
 
